@@ -1,16 +1,33 @@
-## Hi there 👋
+# 🌙 The moon has spoken.
 
-<!--
-**matei-rares-a/matei-rares-a** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+<p align="center">
+  <span style="font-size: 3rem;">🌒</span>
+</p>
 
-Here are some ideas to get you started:
+<p align="center">
+  ✦ ·　.　⋆　　✧　　.　✦　　⋆　.　✧　　✦
+</p>
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+# ✨ The stars have aligned.
+
+Hello there! I hope you're doing great, wherever you are in this little universe.
+
+You've just discovered my corner of GitHub. Congrats! 🎉
+
+Curious how I noticed? [Take a look behind the curtain.](https://earth-location.matei-rares-earth.workers.dev)
+
+---
+
+## About me?
+
+I get curious. About things. Almost anything, really...
+
+Well, maybe not *anything*. Who wakes up wondering how many teeth a snail has?
+
+...Actually, now I'm curious.
+
+I like exploring ideas, figuring out how things work, and solving problems using software.
+
+Sometimes I build something useful. Sometimes I spend three hours automating a task that would've taken five minutes.
+
+That's just how curiosity works, I guess. 🚀
