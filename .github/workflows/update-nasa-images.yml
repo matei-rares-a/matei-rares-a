@@ -48,7 +48,7 @@ jobs:
 
           moon_url = moon_data["image"]["url"]
           moon_bytes = download(moon_url)
-          if not moon_bytes.startswith(b"\\xff\\xd8\\xff"):
+          if not moon_bytes.startswith(b"\xff\xd8\xff"):
               raise RuntimeError("NASA Moon response was not a JPEG image")
           with open("assets/moon.jpg", "wb") as image:
               image.write(moon_bytes)
@@ -59,7 +59,7 @@ jobs:
           )
           try:
               stars_bytes = download(stars_url)
-              if not stars_bytes.startswith(b"\\xff\\xd8\\xff"):
+              if not stars_bytes.startswith(b"\xff\xd8\xff"):
                   raise RuntimeError("NASA starfield response was not a JPEG image")
               with open("assets/stars.jpg", "wb") as image:
                   image.write(stars_bytes)
