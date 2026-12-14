@@ -1,16 +1,16 @@
 # The moon has spoken.
 
 <p align="center">
-  <img src="https://earth-location.matei-rares-earth.workers.dev/moon" width="180" alt="The Moon in its current phase — NASA Dial-A-Moon" />
+  <img src="./assets/moon.jpg" width="180" alt="The Moon in its current phase — NASA Dial-A-Moon" />
 </p>
 
 # The stars have aligned.
 
 <p align="center">
-  <img src="https://earth-location.matei-rares-earth.workers.dev/stars" width="100%" alt="NASA starfield visualization" />
+  <img src="./assets/stars.jpg" width="100%" alt="NASA starfield visualization" />
 </p>
 
-Hello there! I hope you're doing great, wherever [you](https://earth-location.matei-rares-earth.workers.dev) are in this little universe.
+Hello there! I hope you're doing great, wherever you are in this little universe.
 
 You've just discovered my corner of GitHub. Congrats!
 
