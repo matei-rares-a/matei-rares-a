@@ -10,11 +10,11 @@
   <img src="./assets/stars.jpg" width="100%" alt="NASA starfield visualization" />
 </p>
 
-Hello there! I hope you're doing great, wherever you are in this little universe.
+# And [YOU](https://earth-location.matei-rares-earth.workers.dev)...
 
-You've just discovered my corner of GitHub. Congrats!
+have just discovered my corner. Congrats!
 
----
+I hope you are doing great, and your coffee/tea/water is however you like most. 
 
 ## About me?
 
