@@ -1,6 +1,9 @@
 name: Update NASA images
 
 on:
+  push:
+    paths:
+      - '.github/workflows/update-nasa-images.yml'
   workflow_dispatch:
   schedule:
     - cron: "17 * * * *"
