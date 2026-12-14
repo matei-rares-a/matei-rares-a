@@ -10,11 +10,9 @@
 
 # ✨ The stars have aligned.
 
-Hello there! I hope you're doing great, wherever you are in this little universe.
+Hello there! I hope you're doing great, wherever [you](https://earth-location.matei-rares-earth.workers.dev) are in this little universe.
 
 You've just discovered my corner of GitHub. Congrats! 🎉
-
-Curious how I noticed? [Take a look behind the curtain.](https://earth-location.matei-rares-earth.workers.dev)
 
 ---
 
