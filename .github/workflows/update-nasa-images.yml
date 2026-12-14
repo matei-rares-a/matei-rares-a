@@ -1,0 +1,80 @@
+name: Update NASA images
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  update-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out profile repository
+        uses: actions/checkout@v4
+
+      - name: Download current NASA imagery
+        run: |
+          mkdir -p assets
+          python - <<'PY'
+          import json
+          import urllib.request
+          from datetime import datetime, timezone
+
+          def download(url):
+              request = urllib.request.Request(
+                  url,
+                  headers={"User-Agent": "GitHubActions-NASA-Profile-Images/1.0"}
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  data = response.read()
+                  content_type = response.headers.get("Content-Type", "")
+              if not content_type.startswith("image/") or not data:
+                  raise RuntimeError(f"Expected an image from {url}; got {content_type}")
+              return data
+
+          timestamp = datetime.now(timezone.utc).replace(
+              minute=0, second=0, microsecond=0
+          ).strftime("%Y-%m-%dT%H:%M")
+
+          api_url = f"https://svs.gsfc.nasa.gov/api/dialamoon/{timestamp}"
+          with urllib.request.urlopen(api_url, timeout=30) as response:
+              moon_data = json.load(response)
+
+          moon_url = moon_data["image"]["url"]
+          moon_bytes = download(moon_url)
+          if not moon_bytes.startswith(b"\\xff\\xd8\\xff"):
+              raise RuntimeError("NASA Moon response was not a JPEG image")
+          with open("assets/moon.jpg", "wb") as image:
+              image.write(moon_bytes)
+
+          stars_url = (
+              "https://svs.gsfc.nasa.gov/vis/a000000/a004800/"
+              "a004856/starmap_random_2020_4k_print.jpg"
+          )
+          try:
+              stars_bytes = download(stars_url)
+              if not stars_bytes.startswith(b"\\xff\\xd8\\xff"):
+                  raise RuntimeError("NASA starfield response was not a JPEG image")
+              with open("assets/stars.jpg", "wb") as image:
+                  image.write(stars_bytes)
+          except Exception:
+              # Keep the last known-good starfield if NASA is temporarily unavailable.
+              import os
+              if not os.path.exists("assets/stars.jpg"):
+                  raise
+          PY
+
+      - name: Commit updated images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/moon.jpg assets/stars.jpg
+          if git diff --cached --quiet; then
+            echo "NASA images are unchanged."
+            exit 0
+          fi
+          git commit -m "Update NASA Moon and starfield images"
+          git push
