@@ -6,7 +6,9 @@ on:
       - '.github/workflows/update-nasa-images.yml'
   workflow_dispatch:
   schedule:
-    - cron: "17 * * * *"
+    # GitHub Actions schedules use UTC. 02:00 UTC is 04:00 in Romania
+    # during winter (03:00 during summer time).
+    - cron: "0 2 * * *"
 
 permissions:
   contents: write
@@ -23,51 +25,104 @@ jobs:
           mkdir -p assets
           python - <<'PY'
           import json
+          import os
+          import time
+          import urllib.error
           import urllib.request
           from datetime import datetime, timezone
 
-          def download(url):
-              request = urllib.request.Request(
-                  url,
-                  headers={"User-Agent": "GitHubActions-NASA-Profile-Images/1.0"}
+          USER_AGENT = "GitHubActions-NASA-Profile-Images/1.0"
+          RETRIES = 3
+
+          def fetch(url, accept="*/*"):
+              last_error = None
+              for attempt in range(RETRIES):
+                  try:
+                      request = urllib.request.Request(
+                          url,
+                          headers={
+                              "User-Agent": USER_AGENT,
+                              "Accept": accept,
+                          },
+                      )
+                      with urllib.request.urlopen(request, timeout=45) as response:
+                          body = response.read()
+                          content_type = response.headers.get("Content-Type", "")
+                          status = response.status
+
+                      if status < 200 or status >= 300:
+                          raise RuntimeError(f"HTTP {status} from {url}")
+                      if not body:
+                          raise RuntimeError(f"Empty response from {url}")
+                      return body, content_type
+                  except Exception as error:
+                      last_error = error
+                      if attempt < RETRIES - 1:
+                          delay = 2 ** (attempt + 1)
+                          print(f"Request failed ({error}); retrying in {delay}s...")
+                          time.sleep(delay)
+
+              raise RuntimeError(f"Request failed after {RETRIES} attempts: {last_error}")
+
+          def update_moon():
+              timestamp = datetime.now(timezone.utc).replace(
+                  minute=0, second=0, microsecond=0
+              ).strftime("%Y-%m-%dT%H:%M")
+              api_url = f"https://svs.gsfc.nasa.gov/api/dialamoon/{timestamp}"
+
+              body, content_type = fetch(api_url, "application/json")
+              try:
+                  moon_data = json.loads(body)
+              except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                  preview = body[:200].decode("utf-8", errors="replace")
+                  raise RuntimeError(
+                      f"NASA Dial-A-Moon returned non-JSON data "
+                      f"(Content-Type: {content_type!r}; body starts: {preview!r})"
+                  ) from error
+
+              try:
+                  moon_url = moon_data["image"]["url"]
+              except (KeyError, TypeError) as error:
+                  raise RuntimeError("NASA response is missing image.url") from error
+
+              image_bytes, image_type = fetch(moon_url, "image/*")
+              if not image_bytes.startswith(b"\xff\xd8\xff"):
+                  raise RuntimeError(
+                      f"NASA Moon image is not a JPEG (Content-Type: {image_type!r})"
+                  )
+
+              # Write only after the new image has been fully downloaded and validated.
+              temporary_path = "assets/moon.jpg.tmp"
+              with open(temporary_path, "wb") as image:
+                  image.write(image_bytes)
+              os.replace(temporary_path, "assets/moon.jpg")
+              print(f"Updated Moon image for {timestamp}.")
+
+          def update_stars():
+              stars_url = (
+                  "https://svs.gsfc.nasa.gov/vis/a000000/a004800/"
+                  "a004856/starmap_random_2020_4k_print.jpg"
               )
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  data = response.read()
-                  content_type = response.headers.get("Content-Type", "")
-              if not content_type.startswith("image/") or not data:
-                  raise RuntimeError(f"Expected an image from {url}; got {content_type}")
-              return data
+              image_bytes, image_type = fetch(stars_url, "image/*")
+              if not image_bytes.startswith(b"\xff\xd8\xff"):
+                  raise RuntimeError(
+                      f"NASA starfield is not a JPEG (Content-Type: {image_type!r})"
+                  )
 
-          timestamp = datetime.now(timezone.utc).replace(
-              minute=0, second=0, microsecond=0
-          ).strftime("%Y-%m-%dT%H:%M")
+              temporary_path = "assets/stars.jpg.tmp"
+              with open(temporary_path, "wb") as image:
+                  image.write(image_bytes)
+              os.replace(temporary_path, "assets/stars.jpg")
+              print("Updated starfield image.")
 
-          api_url = f"https://svs.gsfc.nasa.gov/api/dialamoon/{timestamp}"
-          with urllib.request.urlopen(api_url, timeout=30) as response:
-              moon_data = json.load(response)
-
-          moon_url = moon_data["image"]["url"]
-          moon_bytes = download(moon_url)
-          if not moon_bytes.startswith(b"\xff\xd8\xff"):
-              raise RuntimeError("NASA Moon response was not a JPEG image")
-          with open("assets/moon.jpg", "wb") as image:
-              image.write(moon_bytes)
-
-          stars_url = (
-              "https://svs.gsfc.nasa.gov/vis/a000000/a004800/"
-              "a004856/starmap_random_2020_4k_print.jpg"
-          )
-          try:
-              stars_bytes = download(stars_url)
-              if not stars_bytes.startswith(b"\xff\xd8\xff"):
-                  raise RuntimeError("NASA starfield response was not a JPEG image")
-              with open("assets/stars.jpg", "wb") as image:
-                  image.write(stars_bytes)
-          except Exception:
-              # Keep the last known-good starfield if NASA is temporarily unavailable.
-              import os
-              if not os.path.exists("assets/stars.jpg"):
-                  raise
+          # Treat the two NASA assets independently. A temporary NASA/API issue
+          # must not erase the last known-good image or fail the whole workflow.
+          for label, updater in (("Moon", update_moon), ("starfield", update_stars)):
+              try:
+                  updater()
+              except Exception as error:
+                  print(f"::warning::Could not update {label}: {error}")
+                  print(f"Keeping the existing assets/{'moon.jpg' if label == 'Moon' else 'stars.jpg'} if present.")
           PY
 
       - name: Commit updated images
@@ -76,7 +131,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/moon.jpg assets/stars.jpg
           if git diff --cached --quiet; then
-            echo "NASA images are unchanged."
+            echo "NASA images are unchanged or NASA was temporarily unavailable."
             exit 0
           fi
           git commit -m "Update NASA Moon and starfield images"
