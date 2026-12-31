@@ -1,0 +1,69 @@
+name: Update profile timestamp
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: profile-timestamp
+  cancel-in-progress: false
+
+jobs:
+  update-timestamp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out profile repository
+        uses: actions/checkout@v4
+
+      - name: Commit and propose timestamp updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=$(date -u +%F)
+          branch="feature/profile-update-$day"
+
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "Branch $branch already exists; preserving its commits."
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then
+              exit "$status"
+            fi
+            git switch -c "$branch"
+            git config user.name "matei-rares-@"
+            git config user.email "83279949+matei-rares-a@users.noreply.github.com"
+            count=$(shuf -i 1-5 -n 1)
+            for ((i = 1; i <= count; i++)); do
+              python - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import re
+
+          path = Path("README.md")
+          text = path.read_text(encoding="utf-8")
+          timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f UTC")
+          pattern = r"(?<=<!-- profile-updated-at:start -->\n).*?(?=\n<!-- profile-updated-at:end -->)"
+          text, replacements = re.subn(pattern, f"<sub>Updated at: {timestamp}</sub>", text, flags=re.DOTALL)
+          if replacements != 1:
+              raise SystemExit("Expected exactly one profile timestamp section in README.md")
+          path.write_text(text, encoding="utf-8")
+          PY
+              git add README.md
+              git commit -m "Update profile timestamp"
+            done
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+
+          existing=$(gh pr list --base main --head "$branch" --state all --json number --jq '.[0].number // empty')
+          if [ -z "$existing" ]; then
+            gh pr create --base main --head "$branch" \
+              --title "Update profile timestamp for $day" \
+              --body "Automated daily profile timestamp updates. Merge without squashing to preserve the individual commits."
+          fi
